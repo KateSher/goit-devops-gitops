@@ -3,7 +3,7 @@ replicaCount: 2
 image:
   repository: "" # URL ECR передає Argo CD (параметр image.repository в Application).
   # Тег оновлює Jenkins після кожної збірки.
-  tag: v1.0.0
+  tag: v1.0.1
   pullPolicy: IfNotPresent
 
 service:
