@@ -1,3 +1,4 @@
+{{- if .Values.image.tag }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -19,33 +20,33 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
-      initContainers:
-        - name: migrate
-          image: "{{ required "Set image.repository to the ECR repository URL" .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command: ["python", "manage.py", "migrate", "--noinput"]
-          envFrom:
-            - configMapRef:
-                name: {{ .Release.Name }}-config
-            - secretRef:
-                name: {{ .Values.existingSecret }}
-          resources:
-            {{- toYaml .Values.resources | nindent 12 }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      # Поди розподіляються між вузлами.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: {{ .Release.Name }}-django
       containers:
         - name: django
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: "{{ required "Set image.repository to the ECR repository URL" .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
           env:
             - name: APP_VERSION
               value: {{ .Values.image.tag | quote }}
-          ports:
-            - name: http
-              containerPort: {{ .Values.service.targetPort }}
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
             - secretRef:
                 name: {{ .Values.existingSecret }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:
@@ -62,3 +63,4 @@ spec:
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10
+{{- end }}
