@@ -3,7 +3,7 @@ replicaCount: 2
 image:
   repository: "" # URL ECR передає Terraform через Application.
   # Тег записує Jenkins після кожної збірки. Поди створюються, щойно з'явиться перший тег.
-  tag: v1.0.1-7c174d7
+  tag: v1.0.2-c23eda8
   pullPolicy: IfNotPresent
 
 service:
